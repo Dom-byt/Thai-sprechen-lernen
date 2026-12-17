@@ -317,6 +317,7 @@ settings(){const s=S.set;return head('Ansicht & Einstellungen')+`<div class="car
  <div class="switch"><span>Sprechtempo</span><span class="row" style="margin:0">${[[.75,'Ruhig'],[1,'Normal']].map(([r,t])=>`<button data-act="rateset" data-arg="${r}" ${s.rate===r?'class="pri"':''}>${t}</button>`).join('')}</span></div>
  <p class="small mut" style="margin-top:12px">Stimme: ${thVoice?'Thai-Stimme des Geräts ('+esc(thVoice.name)+')':'keine Thai-Stimme gefunden (in den Handy-Einstellungen unter Sprachausgabe Thai installieren)'}. Spracherkennung: ${dict?'bereit (Thai)':'nicht verfügbar'}. Fortschritt wird auf diesem Gerät gespeichert.</p></div>
  <h3>Farben der Töne</h3><p>${TONES.map(t=>`<span class="${t.k}">● ${t.n}</span>`).join(' &nbsp; ')}</p>
+ <div class="card"><h3>Fortschritt teilen</h3><p class="small mut">Kopiert eine kurze Zusammenfassung (Test, geübte Sätze, schwierige Sätze), die du z. B. per WhatsApp schicken kannst.</p><button class="pri" data-act="share">Fortschritt kopieren</button></div>
  <div class="card"><p class="small">Alles zurücksetzen löscht Test und Fortschritt.</p><button data-act="reset">${V.sure?'Wirklich alles löschen?':'Zurücksetzen'}</button></div>`}
 };
 function pitchOf(b,sr){let r=0;for(const x of b)r+=x*x;if(Math.sqrt(r/b.length)<0.012)return 0;const mn=Math.floor(sr/450),mx=Math.floor(sr/70);let best=0,bl=0;for(let l=mn;l<=mx;l++){let c=0,n1=0,n2=0;for(let i=0;i+l<b.length;i+=2){c+=b[i]*b[i+l];n1+=b[i]*b[i];n2+=b[i+l]*b[i+l]}c/=Math.sqrt(n1*n2)||1;if(c>best){best=c;bl=l}}return best>0.6?sr/bl:0}
@@ -418,6 +419,9 @@ const A={
  rrec:()=>startListen(document.getElementById('heard'),heard=>{if(heard)roleSend(heard)}),
  sayi:a=>say(V.msgs[+a].thai),saysug:a=>say(V.msgs[+a].suggest),
  rateset:a=>{S.set.rate=+a;save();V.keep=true;render()},
+ share:()=>{const pr=S.prof||{},c=Object.entries(S.cards).filter(([,x])=>x.n),hard=c.filter(([,x])=>x.b<=1).map(([id])=>PI[id]).filter(Boolean);
+  const t=['Thai sprechen – Fortschritt',pr.level?`Test: ${pr.level} · Töne ${pr.tone}% · Verstehen ${pr.comp}% · Aussprache ${pr.speak}% · Schrift: ${pr.script}`:'Test noch nicht gemacht',pr.conf?'Mut: '+SITS.map(s=>s.name+' '+['niedrig','mittel','hoch'][pr.conf[s.id]??1]).join(', '):'',`Tage geübt: ${Object.keys(S.log.days).length} · Sätze gesprochen: ${S.log.spoken} · Karten geübt: ${c.length} von ${P.length}`,hard.length?'Noch schwierig: '+hard.map(p=>p.ro+' ('+p.de+')').join('; '):''].filter(Boolean).join('\n');
+  navigator.clipboard.writeText(t).then(()=>toast('Kopiert! Jetzt einfach einfügen und schicken.'),()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.width='100%';ta.rows=8;document.querySelector('[data-act=share]').after(ta);ta.select();toast('Bitte den Text markieren und kopieren.')})},
  reset:()=>{if(!V.sure){V.sure=true;V.keep=true;render();return}S=blank();save();go('home')}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset.arg,b,e)}});
